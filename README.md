@@ -19,6 +19,38 @@ Six CSV extracts from CRM and ERP are loaded into SQL Server. The warehouse proc
 
 The Gold objects are views, not persisted fact/dimension tables. Product history is intentionally excluded from `gold.dim_products`; the source requirements focus on the latest dataset rather than historization.
 
+## At a glance
+
+| Area | Project details |
+|---|---|
+| Problem | Integrate CRM customer, product, and sales data with ERP demographics, locations, and product categories. |
+| Stack | SQL Server 2022, T-SQL, CSV, Docker Compose for the included Mac setup. |
+| Modeling | Bronze and Silver tables feed Gold customer/product dimensions and a sales fact view. |
+| Analytics | Monthly sales trends, category/product performance, customer RFM, and country performance. |
+| Engineering focus | Repeatable database setup, data-quality checks, case-correct file loading, and local-only SQL Server exposure. |
+
+### Source snapshot
+
+Counts are rows in the checked-in CSV files, excluding headers; they describe the input snapshot, not a claim that the pipeline has been run.
+
+| Source file | Rows |
+|---|---:|
+| `source_crm/cust_info.csv` | 18,494 |
+| `source_crm/prd_info.csv` | 397 |
+| `source_crm/sales_details.csv` | 60,398 |
+| `source_erp/CUST_AZ12.csv` | 18,484 |
+| `source_erp/LOC_A101.csv` | 18,484 |
+| `source_erp/PX_CAT_G1V2.csv` | 37 |
+
+The sales file contains 27,659 distinct order IDs; its source order-date values span 2010-12-29 through 2014-01-28.
+
+## My contribution
+
+- Made database/schema initialization repeatable without dropping an existing warehouse.
+- Corrected ERP filename casing so bulk loads match the checked-in files on case-sensitive systems.
+- Added four Gold-layer analysis queries: monthly trends, product performance, customer RFM, and country performance.
+- Removed the committed SA password, made the Mac launcher prompt at runtime, and bound the SQL Server port to localhost.
+
 ## Visual overview
 
 These architecture and lineage diagrams are included in the upstream project materials and are shown here as project visuals.
@@ -62,7 +94,9 @@ For platform-specific installation steps, consult [`00_setup/SETUP GUIDE - read 
 
 The Bronze loader uses the path `C:\sql\dwh_project\01_datasets\`. On Windows, place `01_datasets` there or update the six paths in [`03_scripts/bronze/proc_load_bronze.sql`](03_scripts/bronze/proc_load_bronze.sql).
 
-On Mac, start Docker Desktop and run [`00_setup/mac-docker/start.command`](00_setup/mac-docker/start.command). The script starts the SQL Server container on port `1433` and copies `01_datasets` into the container path used by the loader.
+On Mac, start Docker Desktop and run [`00_setup/mac-docker/start.command`](00_setup/mac-docker/start.command). The script prompts for an SA password, starts the SQL Server container bound to `127.0.0.1:1433`, and copies `01_datasets` into the container path used by the loader. The password is not stored in the repository or printed by the launcher.
+
+For manual Compose use, set `MSSQL_SA_PASSWORD` in the environment before running Compose; there is no default password.
 
 ### 2. Create the database and schemas
 
@@ -107,11 +141,9 @@ The project produces a reusable SQL Server warehouse model and a set of runnable
 
 The upstream repository by [DataWithBaraa](https://github.com/DataWithBaraa/sql-data-warehouse-project) is the source of the warehouse foundation and sample materials. This snapshot starts from upstream commit `aabd4928845a6a7c6f96de2e4b0832d6d2e07ab7`. The original course materials and attribution remain available in the repository; the inherited [`LICENSE`](LICENSE) is MIT.
 
-This portfolio extension adds:
+## Scope and trade-offs
 
-- a non-destructive, repeatable database/schema bootstrap;
-- exact-case ERP file paths so `BULK INSERT` matches the checked-in filenames on case-sensitive systems;
-- four documented SQL Server analytics queries for the Gold model.
+The Bronze and Silver procedures perform full reloads, the Gold layer is implemented as views, and the source requirements do not include historical product snapshots. The included Gold data-quality checks should be executed after loading the layers; no measured analytics findings are asserted here.
 
 ## License
 

@@ -3,7 +3,6 @@
 # Inside SQL Server, this package sits at C:\sql\dwh_project\ (SQL Server on Linux reads C:\ as /), so the scripts run as in the videos.
 CONTAINER="sql-dwh-project"
 PKG="dwh_project"
-PASSWORD="SqlServer!2026"
 cd "$(dirname "$0")"
 PKG_DIR="$(cd ../.. && pwd)"
 PATH="/Applications/Docker.app/Contents/Resources/bin:/usr/local/bin:$PATH"
@@ -13,6 +12,16 @@ if ! docker info >/dev/null 2>&1; then
   echo "Docker Desktop is not running. Start Docker Desktop, wait for the whale icon, then double-click this file again."
   pause; exit 1
 fi
+
+if [ -z "${MSSQL_SA_PASSWORD:-}" ]; then
+  read -s "MSSQL_SA_PASSWORD?Enter the SQL Server SA password (for a new or already-running server): "
+  echo
+fi
+if [ -z "$MSSQL_SA_PASSWORD" ]; then
+  echo "An SA password is required."
+  pause; exit 1
+fi
+export MSSQL_SA_PASSWORD
 
 # One SQL Server is enough: if another package already started one on port 1433, use it.
 TARGET="$(docker ps --filter publish=1433 --format '{{.Names}}' | head -1)"
@@ -24,7 +33,7 @@ else
   echo "SQL Server is already running in Docker ($TARGET). Using it."
 fi
 
-sql() { docker exec "$TARGET" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$PASSWORD" -C -h -1 -Q "$1" 2>/dev/null; }
+sql() { docker exec "$TARGET" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -h -1 -Q "$1" 2>/dev/null; }
 printf "Waiting for SQL Server "
 for i in {1..120}; do sql "SELECT 1" >/dev/null && break; printf "."; sleep 2; done; echo
 if ! sql "SELECT 1" >/dev/null; then
@@ -39,5 +48,5 @@ docker exec -u root "$TARGET" chown -R mssql:root /sql
 
 print -r -- 'Ready. The datasets are where the scripts look: C:\sql\dwh_project\01_datasets\'
 echo "Run 03_scripts/init_database.sql first, then build the warehouse like in the project."
-echo "Connect in Visual Studio Code: server localhost, port 1433, user sa, password $PASSWORD"
+echo "Connect in your SQL client: server localhost, port 1433, user sa, using the password entered above."
 pause
