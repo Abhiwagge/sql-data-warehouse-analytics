@@ -1,8 +1,11 @@
 # SQL Data Warehouse & Sales Analytics
 
-This repository is a portfolio extension of the SQL Server warehouse project by [DataWithBaraa](https://github.com/DataWithBaraa/sql-data-warehouse-project). The upstream project provides the CRM/ERP sample data, Medallion Architecture, core ETL scripts, and supporting documentation. This repository preserves that foundation and license, and adds a safer database bootstrap, a cross-platform CSV path correction, and an original SQL analytics pack.
+[![SQL Server 2022](https://img.shields.io/badge/SQL_Server-2022-CC2927?logo=microsoftsqlserver&logoColor=white)](https://learn.microsoft.com/sql/sql-server/)
+[![MIT License](https://img.shields.io/github/license/Abhiwagge/sql-data-warehouse-analytics)](LICENSE)
 
-Maintainer: [Abhiwagge](https://github.com/Abhiwagge).
+> A SQL Server warehouse and analytics portfolio project by [Abhiwagge](https://github.com/Abhiwagge), built on the instructional foundation by [DataWithBaraa](https://github.com/DataWithBaraa/sql-data-warehouse-project).
+
+The upstream project provides the CRM/ERP sample data, Medallion Architecture, core ETL scripts, and supporting documentation. This repository preserves that foundation and its MIT license, and adds a safer database bootstrap, a cross-platform CSV path correction, and an original SQL analytics pack.
 
 Clone this portfolio repository with:
 
@@ -10,27 +13,27 @@ Clone this portfolio repository with:
 git clone https://github.com/Abhiwagge/sql-data-warehouse-analytics.git
 ```
 
-## What this project does
+## Project overview
 
 Six CSV extracts from CRM and ERP are loaded into SQL Server. The warehouse processes them through Bronze, Silver, and Gold layers. The Gold views expose a customer dimension, current-product dimension, and sales fact for downstream analysis.
 
-```text
-CRM + ERP CSV files
-        |
-        v
-Bronze: source-shaped landing tables
-        |
-        v
-Silver: cleaned and standardized tables
-        |
-        v
-Gold: customer and product dimensions + sales fact
-        |
-        v
-05_analytics: trend, product, customer, and country analysis
-```
-
 The Gold objects are views, not persisted fact/dimension tables. Product history is intentionally excluded from `gold.dim_products`; the source requirements focus on the latest dataset rather than historization.
+
+## Visual overview
+
+These architecture and lineage diagrams are included in the upstream project materials and are shown here as project visuals.
+
+### Medallion architecture
+
+[![High-level architecture: CRM and ERP sources flow through Bronze, Silver, and Gold](02_docs/data_architecture.png)](02_docs/data_architecture.png)
+
+### Data lineage from source files to Gold views
+
+[![Data flow from CRM and ERP source tables through Bronze and Silver into Gold](02_docs/data_flow.png)](02_docs/data_flow.png)
+
+### CRM and ERP source integration
+
+[![CRM and ERP source table relationships used to integrate customer, product, and sales data](02_docs/data_integration.png)](02_docs/data_integration.png)
 
 ## Repository map
 
@@ -43,7 +46,7 @@ The Gold objects are views, not persisted fact/dimension tables. Product history
 05_analytics/   Original SQL Server analysis queries
 ```
 
-Architecture and model references: [data architecture](02_docs/data_architecture.png), [data flow](02_docs/data_flow.png), [data model](02_docs/data_model.png), and [Gold data catalog](02_docs/data_catalog.md).
+For field definitions and the final Gold model, see the [Gold data catalog](02_docs/data_catalog.md) and [data model diagram](02_docs/data_model.png).
 
 ## Prerequisites
 
