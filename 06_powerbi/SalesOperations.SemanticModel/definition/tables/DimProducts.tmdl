@@ -1,0 +1,58 @@
+table DimProducts
+
+    partition DimProducts = m
+        mode: import
+        source =
+            let
+                Source = Sql.Database(SqlServer, Database, [CreateNavigationProperties = false]),
+                GoldDimProducts = Source{[Schema = "gold", Item = "dim_products"]}[Data],
+                SelectedColumns = Table.SelectColumns(
+                    GoldDimProducts,
+                    {"product_key", "product_name", "category", "subcategory", "product_line", "cost"}
+                ),
+                TypedColumns = Table.TransformColumnTypes(
+                    SelectedColumns,
+                    {
+                        {"product_key", Int64.Type},
+                        {"product_name", type text},
+                        {"category", type text},
+                        {"subcategory", type text},
+                        {"product_line", type text},
+                        {"cost", Int64.Type}
+                    }
+                )
+            in
+                TypedColumns
+
+    column product_key
+        dataType: int64
+        isKey
+        isHidden
+        sourceColumn: product_key
+        summarizeBy: none
+
+    column product_name
+        dataType: string
+        sourceColumn: product_name
+        summarizeBy: none
+
+    column category
+        dataType: string
+        sourceColumn: category
+        summarizeBy: none
+
+    column subcategory
+        dataType: string
+        sourceColumn: subcategory
+        summarizeBy: none
+
+    column product_line
+        dataType: string
+        sourceColumn: product_line
+        summarizeBy: none
+
+    column cost
+        dataType: int64
+        isHidden
+        sourceColumn: cost
+        summarizeBy: none

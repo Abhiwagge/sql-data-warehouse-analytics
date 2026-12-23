@@ -24,7 +24,7 @@ The Gold objects are views, not persisted fact/dimension tables. Product history
 | Area | Project details |
 |---|---|
 | Problem | Integrate CRM customer, product, and sales data with ERP demographics, locations, and product categories. |
-| Stack | SQL Server 2022, T-SQL, CSV, Docker Compose for the included Mac setup. |
+| Stack | SQL Server 2022, T-SQL, Power BI Desktop, CSV, Docker Compose for the included Mac setup. |
 | Modeling | Bronze and Silver tables feed Gold customer/product dimensions and a sales fact view. |
 | Analytics | Monthly trends, sales seasonality, category/product performance, customer RFM, and country performance. |
 | Engineering focus | Repeatable database setup, data-quality checks, case-correct file loading, and local-only SQL Server exposure. |
@@ -92,6 +92,7 @@ These architecture and lineage diagrams are included in the upstream project mat
 03_scripts/     Database bootstrap and Bronze/Silver/Gold DDL and load logic
 04_tests/       Silver and Gold data-quality checks
 05_analytics/   Original SQL Server analysis queries
+06_powerbi/     Power BI Desktop report and semantic model (PBIP)
 ```
 
 For field definitions and the final Gold model, see the [Gold data catalog](02_docs/data_catalog.md) and [data model diagram](02_docs/data_model.png).
@@ -100,6 +101,7 @@ For field definitions and the final Gold model, see the [Gold data catalog](02_d
 
 - SQL Server 2022
 - A SQL client capable of running SQL Server scripts, such as SSMS or Azure Data Studio
+- Power BI Desktop to open and refresh the optional PBIP report
 - Docker Desktop for the included Mac container setup
 
 For platform-specific installation steps, consult [`00_setup/SETUP GUIDE - read me first.pdf`](00_setup/SETUP%20GUIDE%20-%20read%20me%20first.pdf).
@@ -152,7 +154,11 @@ The query pack supports exploration of customer behavior, product performance, a
 
 ## Outcome
 
-The project produces a reusable SQL Server warehouse model, five runnable analyses, and a source-verified seasonal sales example with a recruiter-readable chart. It does not include an interactive BI dashboard.
+The project produces a reusable SQL Server warehouse model, five runnable analyses, a source-verified seasonal sales example, and an interactive Power BI report for local refresh against the Gold views.
+
+## Power BI report
+
+Open the [`Sales Operations Dashboard` PBIP project](06_powerbi/SalesOperations.pbip) in Power BI Desktop after building the warehouse. It includes a sales overview, monthly trend, current-category comparison, and Q4 share by complete year. The PBIP source and setup notes are in [`06_powerbi`](06_powerbi/README.md); the seasonal chart above is a static, source-verified preview, while the report itself refreshes from SQL Server.
 
 ## Project work and attribution
 

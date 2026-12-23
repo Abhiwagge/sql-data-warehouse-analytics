@@ -1,0 +1,11 @@
+relationship 2f76ac30-1985-412a-b2ca-2349924dd6d7
+    fromColumn: FactSales.order_date
+    toColumn: DimDate.Date
+
+relationship 8af9db0d-8406-4e84-a44c-109403ac24c2
+    fromColumn: FactSales.product_key
+    toColumn: DimProducts.product_key
+
+relationship 5c39c082-5bf8-4bc8-b149-4e3a4618d1dc
+    fromColumn: FactSales.customer_key
+    toColumn: DimCustomers.customer_key

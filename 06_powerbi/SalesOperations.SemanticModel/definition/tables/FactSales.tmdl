@@ -1,0 +1,104 @@
+table FactSales
+
+    measure 'Total Sales' = SUM(FactSales[sales_amount])
+        formatString: #,##0
+
+    measure 'Order Count' = DISTINCTCOUNT(FactSales[order_number])
+        formatString: #,##0
+
+    measure 'Units Sold' = SUM(FactSales[quantity])
+        formatString: #,##0
+
+    measure 'Average Sales per Order' = DIVIDE([Total Sales], [Order Count])
+        formatString: #,##0.00
+
+    measure 'Q4 Sales Share' =
+            VAR Q4Sales =
+                CALCULATE(
+                    [Total Sales],
+                    DimDate[IsCompleteYear] = TRUE(),
+                    DimDate[QuarterNumber] = 4
+                )
+            VAR CompleteYearSales =
+                CALCULATE(
+                    [Total Sales],
+                    DimDate[IsCompleteYear] = TRUE(),
+                    REMOVEFILTERS(DimDate[QuarterNumber])
+                )
+            RETURN DIVIDE(Q4Sales, CompleteYearSales)
+        formatString: 0.0%
+
+    measure 'Q4 Share by Year' =
+            VAR IsCompleteYear = SELECTEDVALUE(DimDate[IsCompleteYear], FALSE())
+            VAR Q4Sales =
+                CALCULATE(
+                    [Total Sales],
+                    REMOVEFILTERS(DimDate[QuarterNumber]),
+                    DimDate[QuarterNumber] = 4
+                )
+            VAR AnnualSales =
+                CALCULATE(
+                    [Total Sales],
+                    REMOVEFILTERS(DimDate[QuarterNumber])
+                )
+            RETURN IF(IsCompleteYear, DIVIDE(Q4Sales, AnnualSales))
+        formatString: 0.0%
+
+    partition FactSales = m
+        mode: import
+        source =
+            let
+                Source = Sql.Database(SqlServer, Database, [CreateNavigationProperties = false]),
+                GoldFactSales = Source{[Schema = "gold", Item = "fact_sales"]}[Data],
+                SelectedColumns = Table.SelectColumns(
+                    GoldFactSales,
+                    {"order_number", "product_key", "customer_key", "order_date", "sales_amount", "quantity"}
+                ),
+                TypedColumns = Table.TransformColumnTypes(
+                    SelectedColumns,
+                    {
+                        {"order_number", type text},
+                        {"product_key", Int64.Type},
+                        {"customer_key", Int64.Type},
+                        {"order_date", type date},
+                        {"sales_amount", Int64.Type},
+                        {"quantity", Int64.Type}
+                    }
+                )
+            in
+                TypedColumns
+
+    column order_number
+        dataType: string
+        sourceColumn: order_number
+        summarizeBy: none
+
+    column product_key
+        dataType: int64
+        isHidden
+        sourceColumn: product_key
+        summarizeBy: none
+
+    column customer_key
+        dataType: int64
+        isHidden
+        sourceColumn: customer_key
+        summarizeBy: none
+
+    column order_date
+        dataType: dateTime
+        isHidden
+        sourceColumn: order_date
+        summarizeBy: none
+
+    column sales_amount
+        dataType: int64
+        isHidden
+        sourceColumn: sales_amount
+        summarizeBy: sum
+
+    column quantity
+        dataType: int64
+        isHidden
+        sourceColumn: quantity
+        summarizeBy: sum

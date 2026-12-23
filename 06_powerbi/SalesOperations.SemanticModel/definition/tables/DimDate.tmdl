@@ -1,0 +1,110 @@
+table DimDate
+
+    partition DimDate = m
+        mode: import
+        source =
+            let
+                DatedFacts = Table.SelectRows(FactSales, each [order_date] <> null),
+                MinDate = Date.StartOfYear(List.Min(DatedFacts[order_date])),
+                MaxDate = Date.EndOfYear(List.Max(DatedFacts[order_date])),
+                DateCount = Duration.Days(MaxDate - MinDate) + 1,
+                DateList = List.Dates(MinDate, DateCount, #duration(1, 0, 0, 0)),
+                DateTable = Table.FromList(DateList, Splitter.SplitByNothing(), {"Date"}),
+                TypedDate = Table.TransformColumnTypes(DateTable, {{"Date", type date}}),
+                FactMonths = Table.Distinct(
+                    Table.AddColumn(
+                        Table.SelectColumns(DatedFacts, {"order_date"}),
+                        "MonthStart",
+                        each Date.StartOfMonth([order_date]),
+                        type date
+                    ),
+                    {"MonthStart"}
+                ),
+                FactMonthsWithYear = Table.AddColumn(
+                    FactMonths,
+                    "Year",
+                    each Date.Year([MonthStart]),
+                    Int64.Type
+                ),
+                MonthsPerYear = Table.Group(
+                    FactMonthsWithYear,
+                    {"Year"},
+                    {{"MonthCount", each Table.RowCount(_), Int64.Type}}
+                ),
+                CompleteYearList = Table.Column(
+                    Table.SelectRows(MonthsPerYear, each [MonthCount] = 12),
+                    "Year"
+                ),
+                AddYear = Table.AddColumn(TypedDate, "Year", each Date.Year([Date]), Int64.Type),
+                AddQuarterNumber = Table.AddColumn(
+                    AddYear,
+                    "QuarterNumber",
+                    each Date.QuarterOfYear([Date]),
+                    Int64.Type
+                ),
+                AddQuarterLabel = Table.AddColumn(
+                    AddQuarterNumber,
+                    "QuarterLabel",
+                    each "Q" & Text.From([QuarterNumber]),
+                    type text
+                ),
+                AddMonthStart = Table.AddColumn(
+                    AddQuarterLabel,
+                    "MonthStart",
+                    each Date.StartOfMonth([Date]),
+                    type date
+                ),
+                AddMonthYear = Table.AddColumn(
+                    AddMonthStart,
+                    "MonthYear",
+                    each Date.ToText([Date], "MMM yyyy", "en-US"),
+                    type text
+                ),
+                AddCompleteYear = Table.AddColumn(
+                    AddMonthYear,
+                    "IsCompleteYear",
+                    each List.Contains(CompleteYearList, [Year]),
+                    type logical
+                )
+            in
+                AddCompleteYear
+
+    column Date
+        dataType: dateTime
+        isKey
+        sourceColumn: Date
+        summarizeBy: none
+
+    column Year
+        dataType: int64
+        sourceColumn: Year
+        summarizeBy: none
+
+    column QuarterNumber
+        dataType: int64
+        isHidden
+        sourceColumn: QuarterNumber
+        summarizeBy: none
+
+    column QuarterLabel
+        dataType: string
+        sourceColumn: QuarterLabel
+        summarizeBy: none
+
+    column MonthStart
+        dataType: dateTime
+        isHidden
+        sourceColumn: MonthStart
+        summarizeBy: none
+
+    column MonthYear
+        dataType: string
+        sourceColumn: MonthYear
+        summarizeBy: none
+        sortByColumn: MonthStart
+
+    column IsCompleteYear
+        dataType: boolean
+        isHidden
+        sourceColumn: IsCompleteYear
+        summarizeBy: none

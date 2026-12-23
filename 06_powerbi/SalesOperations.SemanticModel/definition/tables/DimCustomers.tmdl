@@ -1,0 +1,54 @@
+table DimCustomers
+
+    partition DimCustomers = m
+        mode: import
+        source =
+            let
+                Source = Sql.Database(SqlServer, Database, [CreateNavigationProperties = false]),
+                GoldDimCustomers = Source{[Schema = "gold", Item = "dim_customers"]}[Data],
+                SelectedColumns = Table.SelectColumns(
+                    GoldDimCustomers,
+                    {"customer_key", "customer_id", "country", "gender", "marital_status"}
+                ),
+                TypedColumns = Table.TransformColumnTypes(
+                    SelectedColumns,
+                    {
+                        {"customer_key", Int64.Type},
+                        {"customer_id", Int64.Type},
+                        {"country", type text},
+                        {"gender", type text},
+                        {"marital_status", type text}
+                    }
+                )
+            in
+                TypedColumns
+
+    column customer_key
+        dataType: int64
+        isKey
+        isHidden
+        sourceColumn: customer_key
+        summarizeBy: none
+
+    column customer_id
+        dataType: int64
+        isHidden
+        sourceColumn: customer_id
+        summarizeBy: none
+
+    column country
+        dataType: string
+        sourceColumn: country
+        summarizeBy: none
+
+    column gender
+        dataType: string
+        isHidden
+        sourceColumn: gender
+        summarizeBy: none
+
+    column marital_status
+        dataType: string
+        isHidden
+        sourceColumn: marital_status
+        summarizeBy: none

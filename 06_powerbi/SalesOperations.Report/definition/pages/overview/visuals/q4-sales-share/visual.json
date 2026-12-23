@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "q4-sales-share",
+  "position": {
+    "x": 930,
+    "y": 24,
+    "z": 4,
+    "height": 92,
+    "width": 326,
+    "tabOrder": 4
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "FactSales"
+                    }
+                  },
+                  "Property": "Q4 Sales Share"
+                }
+              },
+              "queryRef": "FactSales.Q4 Sales Share",
+              "nativeQueryRef": "Q4 Sales Share"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Q4 share (complete years)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
