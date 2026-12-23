@@ -26,7 +26,7 @@ The Gold objects are views, not persisted fact/dimension tables. Product history
 | Problem | Integrate CRM customer, product, and sales data with ERP demographics, locations, and product categories. |
 | Stack | SQL Server 2022, T-SQL, CSV, Docker Compose for the included Mac setup. |
 | Modeling | Bronze and Silver tables feed Gold customer/product dimensions and a sales fact view. |
-| Analytics | Monthly sales trends, category/product performance, customer RFM, and country performance. |
+| Analytics | Monthly trends, sales seasonality, category/product performance, customer RFM, and country performance. |
 | Engineering focus | Repeatable database setup, data-quality checks, case-correct file loading, and local-only SQL Server exposure. |
 
 ### Source snapshot
@@ -48,8 +48,24 @@ The sales file contains 27,659 distinct order IDs; its source order-date values 
 
 - Made database/schema initialization repeatable without dropping an existing warehouse.
 - Corrected ERP filename casing so bulk loads match the checked-in files on case-sensitive systems.
-- Added four Gold-layer analysis queries: monthly trends, product performance, customer RFM, and country performance.
+- Added five Gold-layer analysis queries, including monthly trends and complete-year sales seasonality.
 - Removed the committed SA password, made the Mac launcher prompt at runtime, and bound the SQL Server port to localhost.
+
+## Decision signal: Q4 sales mix
+
+Across the three complete years in the source data, Q4 contributed **31.0% of recorded sales** versus a 25% equal-quarter baseline. Q4's share was above that baseline in each year:
+
+| Complete year | Q4 share of annual sales |
+|---|---:|
+| 2011 | 28.81% |
+| 2012 | 29.06% |
+| 2013 | 32.60% |
+
+![Quarterly sales mix for complete years 2011–2013, showing Q4 above the 25% even-quarter baseline](02_docs/sales_seasonality.png)
+
+**Planning implication:** Treat this as a signal to review inventory availability and fulfillment capacity before Q4; validate product mix and lead times before changing commitments. The source has no discount field, and the Gold product view keeps current product records only, so this project does not claim historical discount impact or realized margin.
+
+These figures were independently recomputed from the checked-in CRM sales CSV using the date and sales-correction rules in `silver.load_silver`; 2010 and 2014 are partial years and excluded. [`sales_seasonality.sql`](05_analytics/sales_seasonality.sql) reproduces the quarter-share analysis against `gold.fact_sales`. SQL Server was not available in the authoring environment, so the figures are source-file-verified, not SQL-runtime-verified.
 
 ## Visual overview
 
@@ -125,17 +141,18 @@ All queries use the columns defined by the existing Gold views; each file can be
 | Query | Analysis |
 |---|---|
 | [`monthly_sales_trends.sql`](05_analytics/monthly_sales_trends.sql) | Monthly order and unit counts, sales, change from the prior month with activity, and cumulative sales. Months with no sales are not generated. |
+| [`sales_seasonality.sql`](05_analytics/sales_seasonality.sql) | Quarterly sales share for complete calendar years, with the percentage-point difference from an even 25% quarter split. |
 | [`product_performance.sql`](05_analytics/product_performance.sql) | Category/subcategory totals and top five product sales ranks per category, including ties. Products reflect the current Gold dimension only. |
 | [`customer_rfm.sql`](05_analytics/customer_rfm.sql) | Customer recency, distinct-order frequency, and sales-based monetary value with relative quartile scores. Recency uses the latest order date in the loaded facts. |
 | [`country_performance.sql`](05_analytics/country_performance.sql) | Orders, customers, units, sales, and average sales per distinct order by country, retaining unmatched facts as unknown. |
 
 RFM scores are relative to the customer population in the loaded data: a score of `4` is favorable for each metric, and quartile boundaries can split customers with tied values. The RFM frequency and monetary measures include all dated and undated fact rows for customers who also have at least one dated order.
 
-These are analytical queries, not claims about measured business results. The sample data supports exploration of customer behavior, product performance, and sales trends; validate source quality and definitions before using the outputs for decisions.
+The query pack supports exploration of customer behavior, product performance, and sales trends. The Q4 example above is descriptive, not causal or predictive; validate source quality and metric definitions before using the outputs for decisions.
 
 ## Outcome
 
-The project produces a reusable SQL Server warehouse model and a set of runnable analyses that answer common sales questions from the included sample data. It does not include a BI dashboard or assert business findings; the SQL outputs are the handoff for further analysis.
+The project produces a reusable SQL Server warehouse model, five runnable analyses, and a source-verified seasonal sales example with a recruiter-readable chart. It does not include an interactive BI dashboard.
 
 ## Project work and attribution
 
@@ -143,7 +160,7 @@ The upstream repository by [DataWithBaraa](https://github.com/DataWithBaraa/sql-
 
 ## Scope and trade-offs
 
-The Bronze and Silver procedures perform full reloads, the Gold layer is implemented as views, and the source requirements do not include historical product snapshots. The included Gold data-quality checks should be executed after loading the layers; no measured analytics findings are asserted here.
+The Bronze and Silver procedures perform full reloads, Gold is implemented as views, and the source does not preserve historical product snapshots. Run the included Silver and Gold quality checks after loading; the seasonal result is descriptive of this sample, not a forecast or causal claim.
 
 ## License
 
